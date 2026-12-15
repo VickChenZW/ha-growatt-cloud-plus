@@ -91,6 +91,26 @@ async def test_api_denial_is_an_auth_error():
                 await TokenClient(session, "china", "test-token").plants()
 
 
+@pytest.mark.asyncio
+async def test_frequent_access_is_a_rate_limit_not_an_auth_error():
+    with aioresponses() as mock:
+        mock.get(
+            "https://openapi-cn.growatt.com/v1/plant/list?page=1&perpage=100",
+            payload={
+                "error_code": 10012,
+                "error_msg": "error_frequently_access",
+                "data": {"count": 1},
+            },
+        )
+        async with aiohttp.ClientSession() as session:
+            client = TokenClient(session, "china", "test-token")
+            for _ in range(2):
+                with pytest.raises(RateLimited) as caught:
+                    await client.plants()
+                assert 300 <= caught.value.retry_after <= 330
+        assert sum(map(len, mock.requests.values())) == 1
+
+
 def test_plant_units_and_monotonic_energy():
     data = normalize_plant({"current_power": 1.11, "total_energy": "29.7"}, "GMT+8")
     assert data["current_power"] == pytest.approx(1110)

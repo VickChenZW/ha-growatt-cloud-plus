@@ -81,7 +81,7 @@ class GrowattCoordinator(DataUpdateCoordinator):
             raise ConfigEntryAuthFailed("Growatt credentials were rejected") from err
         except RateLimited as err:
             raise UpdateFailed(
-                "Growatt rate limit; retrying in one hour", retry_after=3600
+                "Growatt rate limit; waiting before retry", retry_after=err.retry_after
             ) from err
         except GrowattError as err:
             raise UpdateFailed("Growatt cloud is unavailable") from err

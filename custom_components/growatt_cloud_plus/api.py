@@ -23,6 +23,10 @@ class InvalidAuth(GrowattError):
 class RateLimited(GrowattError):
     """Stop requests until the cooldown expires."""
 
+    def __init__(self, message: str, retry_after: int = 3600):
+        super().__init__(message)
+        self.retry_after = retry_after
+
 
 class TokenClient:
     """Use the official token header, with redirects disabled to protect credentials."""
@@ -36,8 +40,11 @@ class TokenClient:
     async def request(
         self, path: str, params: dict | None = None, *, post: bool = False
     ):
-        if datetime.now(UTC) < self._cooldown:
-            raise RateLimited("Cloud cooldown is active")
+        remaining = (self._cooldown - datetime.now(UTC)).total_seconds()
+        if remaining > 0:
+            raise RateLimited(
+                "Cloud cooldown is active", retry_after=int(remaining) + 1
+            )
         try:
             async with self.session.request(
                 "POST" if post else "GET",
@@ -61,7 +68,12 @@ class TokenClient:
         if not isinstance(payload, dict):
             raise GrowattError("Invalid cloud response structure")
         code = str(payload.get("error_code", "missing"))
-        if code in ("10011", "10012"):
+        if code == "10012":
+            # Growatt returns frequent-access errors in HTTP 200 responses.
+            retry_after = 330
+            self._cooldown = datetime.now(UTC) + timedelta(seconds=retry_after)
+            raise RateLimited("Growatt reports frequent access (10012)", retry_after)
+        if code == "10011":
             raise InvalidAuth(f"Token permission error {code}")
         if code != "0":
             # Server messages can contain identifiers; do not log response bodies.
