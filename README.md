@@ -25,4 +25,19 @@ Home Assistant 云端集成。使用 Growatt API Token 或 ShinePhone 用户名�
 
 Token 支持常规逆变器接口（已用中国区 MOD 15KTL3-X2(Pro) 验证云端响应），另有 MIN/TLX 和 SPH/MIX 的设备路由。字段取决于设备实际返回的数据。密码登录及其他型号有模拟验证或代码覆盖，实际设备兼容性需进一步验证。设备上传频率决定数据延迟。
 
+## 光伏仪表盘卡片
+
+卡片显示当前交流输出、光伏输入、发电量、PV1–PV3 和三相数据。功率图可切换最近 **24 小时**或 **7 天**，点击图例可显示或隐藏交流输出和各路 PV 曲线。历史由 Home Assistant Recorder 提供，安装前的历史只有在对应实体已经记录过时才会显示。
+
+1. 更新到 0.2.0 或以上版本并重启 Home Assistant。
+2. 在 HA 的「设置 → 仪表盘 → 右上角菜单 → 资源」添加 `/growatt_cloud_plus/growatt-solar-card.js?v=0.2.0`，类型选 **JavaScript 模块**。如果资源菜单没有显示，在个人资料中打开高级模式。
+3. 编辑仪表盘，添加 **Growatt 光伏卡片**。也可以添加手动卡片并粘贴下面的 YAML。
+
+```yaml
+type: custom:growatt-solar-card
+title: 光伏发电
+```
+
+卡片会自动发现单台逆变器。多台逆变器时，在卡片配置里加 `inverter: sensor.你的逆变器_ac_power`，填入该逆变器的实际交流输出实体 ID。若要指定单个读数，可在 `entities:` 下配置 `pv1_voltage`、`pv1_current`、`pv1_power` 或 `plant_total_energy` 等字段与实体 ID 的映射。
+
 参考 [Home Assistant Growatt](https://github.com/home-assistant/core/tree/dev/homeassistant/components/growatt_server) 的云端配置和 [Growatt_ModbusTCP](https://github.com/0xAHA/Growatt_ModbusTCP) 的 PV、三相和能源实体组织方式。

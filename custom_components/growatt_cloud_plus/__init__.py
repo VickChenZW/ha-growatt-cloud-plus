@@ -1,5 +1,8 @@
 """Growatt cloud telemetry with expanded PV and Energy support."""
 
+from pathlib import Path
+
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import Platform
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -8,6 +11,20 @@ from .const import AUTH_TOKEN
 from .coordinator import GrowattCoordinator
 
 PLATFORMS = [Platform.SENSOR]
+
+
+async def async_setup(hass, config):
+    """Serve the bundled Lovelace card from the local HA instance."""
+    await hass.http.async_register_static_paths(
+        [
+            StaticPathConfig(
+                "/growatt_cloud_plus/growatt-solar-card.js",
+                str(Path(__file__).parent / "www" / "growatt-solar-card.js"),
+                cache_headers=False,
+            ),
+        ]
+    )
+    return True
 
 
 def make_client(hass, data):
