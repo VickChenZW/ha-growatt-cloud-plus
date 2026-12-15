@@ -16,6 +16,11 @@ const watts = (value, unit) => {
   const n = numeric(value);
   return n === null ? null : n * ({"kW": 1000, "MW": 1000000}[unit] ?? 1);
 };
+const kilowattHours = state => {
+  const value = numeric(state?.state);
+  const scale = {Wh: 0.001, kWh: 1, MWh: 1000}[state?.attributes?.unit_of_measurement];
+  return value === null || value < 0 || scale === undefined ? null : value * scale;
+};
 
 class GrowattSolarCard extends HTMLElement {
   constructor() {
@@ -51,7 +56,15 @@ class GrowattSolarCard extends HTMLElement {
     if (config.entities != null && (typeof config.entities !== "object" || Array.isArray(config.entities))) {
       throw new Error("entities 必须是一个字段到实体 ID 的映射");
     }
+    const price = numeric(config.price_per_kwh);
+    if (config.price_per_kwh != null && (price === null || price < 0)) {
+      throw new Error("price_per_kwh 必须是大于或等于 0 的每千瓦时电价");
+    }
+    if (config.currency != null && !/^[A-Za-z]{3}$/.test(config.currency)) {
+      throw new Error("currency 必须是三位货币代码，例如 CNY");
+    }
     this.config = {...config};
+    this.price = price;
     this.requestId++;
     this.historyKey = "";
     this.history = {};
@@ -111,6 +124,16 @@ class GrowattSolarCard extends HTMLElement {
     if (value === null) return '<span class="muted">—</span>';
     if (unit === "W" && Math.abs(value) >= 1000) return `${format(value / 1000)} <small>kW</small>`;
     return `${format(value)}${unit ? ` <small>${unit}</small>` : ""}`;
+  }
+
+  estimatedValue(key) {
+    if (this.price === null) return "";
+    const energy = kilowattHours(this.read(key));
+    const value = energy === null ? null : energy * this.price;
+    if (value === null || !Number.isFinite(value)) return '<span class="amount muted">估算 —</span>';
+    const currency = this.config.currency || this._hass.config?.currency || "CNY";
+    const label = new Intl.NumberFormat("zh-CN", {style: "currency", currency}).format(value);
+    return `<span class="amount">估算 ${esc(label)}</span>`;
   }
 
   async refreshHistory() {
@@ -212,7 +235,8 @@ class GrowattSolarCard extends HTMLElement {
       ["今日发电", this.read("plant_today_energy") ? "plant_today_energy" : "energy_today"],
       ["本月发电", "plant_monthly_energy"], ["本年发电", "plant_yearly_energy"],
       ["累计发电", this.read("plant_total_energy") ? "plant_total_energy" : "energy_total"],
-    ].map(([label, key]) => `<div><span>${label}</span><strong>${measure(key, "kWh")}</strong></div>`).join("");
+    ].map(([label, key]) => `<div><span>${label}</span><strong>${measure(key, "kWh")}</strong>
+      ${this.estimatedValue(key)}</div>`).join("");
     const rows = (prefixes, label) => prefixes.map(prefix => `<tr><th scope="row">${label(prefix)}</th>
       <td>${measure(prefix + "_voltage", "V")}</td><td>${measure(prefix + "_current", "A")}</td>
       <td>${measure(prefix + "_power", "W")}</td></tr>`).join("");
@@ -226,6 +250,7 @@ class GrowattSolarCard extends HTMLElement {
       <div class="main"><div><span>当前交流输出</span><strong>${measure("ac_power", "W")}</strong></div>
         <div class="dc"><span>光伏输入</span><strong>${measure("pv_power", "W")}</strong></div></div>
       <div class="counters">${counters}</div>
+      ${this.price !== null ? '<p class="estimate-note">金额按总发电量和设定电价估算，实际结算以电表和账单为准。</p>' : ""}
       <section><div class="section-head"><h3>功率曲线</h3><div class="controls">${limits}</div></div>
         <div class="legend">${legend}</div>${this.chart()}</section>
       <section><h3>PV 输入</h3><table><thead><tr><th>通道</th><th>电压</th><th>电流</th><th>功率</th></tr></thead>
@@ -245,6 +270,8 @@ class GrowattSolarCard extends HTMLElement {
       .main{display:flex;justify-content:space-between;align-items:end;gap:10px;margin:16px 0;background:linear-gradient(112deg,color-mix(in srgb,var(--solar) 13%,transparent),transparent);padding-block:13px}
       .main strong,.counters strong{display:block;white-space:nowrap}.main strong{font-size:34px;line-height:1.15}.main small{font-size:16px}.dc{text-align:right}.dc strong{font-size:22px}
       .counters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.counters div{min-width:0}.counters span,.main span{font-size:12px}.counters strong{font-size:16px}.counters small{font-size:10px}
+      .counters .amount{display:block;margin-top:4px;color:var(--primary-text-color);overflow-wrap:anywhere}.counters .amount.muted{color:var(--secondary-text-color)}
+      .estimate-note{margin:8px 18px 0;color:var(--secondary-text-color);font-size:11px}
       section{margin-top:17px}.section-head,.controls,.legend{display:flex;align-items:center;gap:6px}.section-head{justify-content:space-between}.legend{margin:6px 0 0;flex-wrap:wrap}
       button{font:inherit;font-size:11px;color:var(--primary-text-color);border:1px solid var(--divider-color);border-radius:12px;background:transparent;cursor:pointer;padding:3px 8px;min-height:25px}button[aria-pressed=true]{background:color-mix(in srgb,var(--solar) 13%,transparent)}
       i{display:inline-block;width:7px;height:7px;background:var(--dot);border-radius:50%;margin-right:4px}button[aria-pressed=false] i{opacity:.4}

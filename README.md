@@ -38,7 +38,7 @@ Token 支持常规逆变器接口（已用中国区 MOD 15KTL3-X2(Pro) 验证云
 卡片显示当前交流输出、光伏输入、发电量、PV1–PV3 和三相数据。功率图可切换最近 **24 小时**或 **7 天**，点击图例可显示或隐藏交流输出和各路 PV 曲线。历史由 Home Assistant Recorder 提供，安装前的历史只有在对应实体已经记录过时才会显示。
 
 1. 更新到 0.2.0 或以上版本并重启 Home Assistant。
-2. 在 HA 的「设置 → 仪表盘 → 右上角菜单 → 资源」添加 `/growatt_cloud_plus/growatt-solar-card.js?v=0.2.3`，类型选 **JavaScript 模块**。如果资源菜单没有显示，在个人资料中打开高级模式。
+2. 在 HA 的「设置 → 仪表盘 → 右上角菜单 → 资源」添加 `/growatt_cloud_plus/growatt-solar-card.js?v=0.2.4`，类型选 **JavaScript 模块**。如果资源菜单没有显示，在个人资料中打开高级模式。
 3. 编辑仪表盘，添加 **Growatt 光伏卡片**。也可以添加手动卡片并粘贴下面的 YAML。
 
 如果你之前把卡片 JS 单独放进 HA 的 `www` 目录，请把仪表盘资源从 `/local/growatt-solar-card.js` 切换到第 2 步的组件内置地址。之后市场更新组件时，会一起更新内置卡片文件。
@@ -47,6 +47,8 @@ Token 支持常规逆变器接口（已用中国区 MOD 15KTL3-X2(Pro) 验证云
 type: custom:growatt-solar-card
 title: 光伏发电
 ```
+
+从 0.2.4 起，可在卡片 YAML 中添加 `price_per_kwh: 0.5` 和 `currency: CNY` 显示发电金额估算。把示例电价改成自己的每度电价格。卡片按今日、本月、本年、累计发电量分别估算，缺失电量时显示横线。上网结算应在 HA 能源仪表盘按实际上网电量和补偿电价配置。
 
 卡片会自动发现单台逆变器。多台逆变器时，在卡片配置里加 `inverter: sensor.你的逆变器_ac_power`，填入该逆变器的实际交流输出实体 ID。若要指定单个读数，可在 `entities:` 下配置 `pv1_voltage`、`pv1_current`、`pv1_power` 或 `plant_total_energy` 等字段与实体 ID 的映射。
 
