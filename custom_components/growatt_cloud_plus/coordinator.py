@@ -7,7 +7,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import GrowattError, InvalidAuth, RateLimited
-from .const import DEFAULT_INTERVAL, NAME
+from .const import AUTH_MODBUS, DEFAULT_INTERVAL, MODBUS_INTERVALS, NAME
 from .data import normalize, normalize_plant
 
 _LOGGER = logging.getLogger(__name__)
@@ -25,8 +25,13 @@ class GrowattCoordinator(DataUpdateCoordinator):
         )
         self.devices: list[dict] = []
         self._discovery_at = datetime.min.replace(tzinfo=UTC)
+        local = entry.data["auth_type"] == AUTH_MODBUS
+        default = (
+            MODBUS_INTERVALS[entry.data["hardware"]] if local else DEFAULT_INTERVAL
+        )
         interval = max(
-            DEFAULT_INTERVAL, entry.options.get("scan_interval", DEFAULT_INTERVAL)
+            5 if local else DEFAULT_INTERVAL,
+            entry.options.get("scan_interval", default),
         )
         super().__init__(
             hass,
@@ -84,4 +89,4 @@ class GrowattCoordinator(DataUpdateCoordinator):
                 "Growatt rate limit; waiting before retry", retry_after=err.retry_after
             ) from err
         except GrowattError as err:
-            raise UpdateFailed("Growatt cloud is unavailable") from err
+            raise UpdateFailed("Growatt data source is unavailable") from err

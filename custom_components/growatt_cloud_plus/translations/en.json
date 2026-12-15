@@ -5,7 +5,8 @@
         "title": "Growatt Cloud Plus",
         "menu_options": {
           "token": "API token",
-          "password": "Username and password"
+          "password": "Username and password",
+          "modbus": "Local Modbus TCP"
         }
       },
       "plant": {
@@ -46,6 +47,26 @@
           "username": "Username",
           "password": "Password"
         }
+      },
+      "modbus": {
+        "title": "Local Modbus TCP",
+        "data": {
+          "plant_name": "Device name",
+          "host": "Logger or gateway LAN address",
+          "port": "TCP port",
+          "unit_id": "Inverter Modbus Unit ID",
+          "hardware": "Connection hardware"
+        }
+      },
+      "reconfigure_modbus": {
+        "title": "Local Modbus TCP",
+        "data": {
+          "plant_name": "Device name",
+          "host": "Logger or gateway LAN address",
+          "port": "TCP port",
+          "unit_id": "Inverter Modbus Unit ID",
+          "hardware": "Connection hardware"
+        }
       }
     },
     "error": {
@@ -53,7 +74,8 @@
       "cannot_connect": "Could not connect to Growatt Cloud",
       "rate_limited": "Growatt is limiting requests. Try again later.",
       "no_plants": "This account has no plants",
-      "wrong_plant": "Use an account with access to the configured plant in the same region."
+      "wrong_plant": "Use an account with access to the configured plant in the same region.",
+      "cannot_connect_modbus": "Could not read MOD TL3-X Modbus data. Check the address, port and Unit ID while the inverter is awake."
     },
     "abort": {
       "already_configured": "This plant is already configured",

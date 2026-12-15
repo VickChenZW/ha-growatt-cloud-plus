@@ -194,9 +194,10 @@ async def test_setup_menu_before_credentials(monkeypatch):
     flow.flow_id = "test-flow"
     flow.context = {"source": "user"}
     menu = await flow.async_step_user()
-    assert menu["menu_options"] == ["token", "password"]
+    assert menu["menu_options"] == ["token", "password", "modbus"]
     assert (await flow.async_step_token())["type"] == "form"
     assert (await flow.async_step_password())["type"] == "form"
+    assert (await flow.async_step_modbus())["type"] == "form"
 
 
 @pytest.mark.skipif(

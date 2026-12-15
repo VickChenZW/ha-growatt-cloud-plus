@@ -1,6 +1,6 @@
 # Growatt Cloud Plus
 
-Home Assistant 云端集成。使用 Growatt API Token 或 ShinePhone 用户名和密码登录。HA 通过 HTTPS 读取 Growatt 云端，无需配置设备 IP、端口或 Modbus。逆变器仍通过现有采集器上传数据。
+Home Assistant 集成，支持 Growatt 云端和本地 Modbus TCP。云端方式使用 Growatt API Token 或 ShinePhone 用户名和密码，逆变器通过现有采集器上传数据。本地方式直接读局域网采集器或网关。
 
 ## 安装
 
@@ -16,6 +16,14 @@ Home Assistant 云端集成。使用 Growatt API Token 或 ShinePhone 用户名�
 0.2.2 起使用 Home Assistant 自带的 HTTP 客户端。打开配置向导和登录表单时无需下载 Python 软件包。提交登录信息后，集成才会连接所选区域的 Growatt 服务器。
 
 若中国区 API 返回 `10012`（访问太频繁），请停止重复提交，等待至少 5 分钟再试。多套 HA 或其他客户端查询同一电站时，先暂停其中一套轮询，再单独验证另一套。0.2.3 起不会把这个返回码显示为凭据错误。
+
+## 本地 Modbus TCP
+
+从 0.3.0 起，在「添加集成 → Growatt Cloud Plus」选择 **本地 Modbus TCP**。输入采集器或网关的局域网 IP，端口默认 `502`，Unit ID 默认 `1`。ShineWiFi-X 请选择 **ShineWiFi-X / ShineLan**，初始轮询间隔 120 秒；专用 Modbus TCP → RTU 网关初始为 60 秒。采集器必须开放局域网 Modbus TCP 服务，支持 Modbus TCP 报文的网关才可直接使用。建议白天逆变器工作时配置。
+
+当前本地读取采用 **MOD TL3-X 并网系列**寄存器表，面向 MOD TL3-X / X2(Pro)，用模拟设备验证，具体型号与固件仍需实机验证。本地读取只用 FC04 读输入寄存器，包括 PV1–PV3 的电压、电流、功率，三相交流、今日发电量和累计发电量。打开能源仪表盘时，如果同时保留了同一台逆变器的云端实体和本地实体，只选择其中一个 **Total generation**，免得重复统计。卡片若检测到多台设备，使用 `inverter` 指定本地设备的交流输出功率实体。
+
+本地模式的寄存器地址、缩放规则和连接时序参考了 [0xAHA/Growatt_ModbusTCP 原始代码](https://github.com/0xAHA/Growatt_ModbusTCP/blob/2146f5b0fc3ff78bc4cb9f58823724d40f9f0772/custom_components/growatt_modbus/profiles/mod.py)及其[网关实测文档](https://0xaha.github.io/Growatt_ModbusTCP/troubleshooting/rs485-gateways/)。感谢 0xAHA 和项目贡献者。原项目采用 MIT 许可证，版权及许可文本随组件保存在 [LICENSE.Growatt_ModbusTCP](custom_components/growatt_cloud_plus/LICENSE.Growatt_ModbusTCP)。
 
 从 Growatt Cloud Plus 0.2.1 起，已安装的集成附带本地品牌图片。Home Assistant 2026.3 及以上版本可在「设备与服务」读取这些图片。HACS 自己的列表可能仍显示占位图。
 
@@ -38,7 +46,7 @@ Token 支持常规逆变器接口（已用中国区 MOD 15KTL3-X2(Pro) 验证云
 卡片显示当前交流输出、光伏输入、发电量、PV1–PV3 和三相数据。功率图可切换最近 **24 小时**或 **7 天**，点击图例可显示或隐藏交流输出和各路 PV 曲线。历史由 Home Assistant Recorder 提供，安装前的历史只有在对应实体已经记录过时才会显示。
 
 1. 更新到 0.2.0 或以上版本并重启 Home Assistant。
-2. 在 HA 的「设置 → 仪表盘 → 右上角菜单 → 资源」添加 `/growatt_cloud_plus/growatt-solar-card.js?v=0.2.4`，类型选 **JavaScript 模块**。如果资源菜单没有显示，在个人资料中打开高级模式。
+2. 在 HA 的「设置 → 仪表盘 → 右上角菜单 → 资源」添加 `/growatt_cloud_plus/growatt-solar-card.js?v=0.3.0`，类型选 **JavaScript 模块**。如果资源菜单没有显示，在个人资料中打开高级模式。
 3. 编辑仪表盘，添加 **Growatt 光伏卡片**。也可以添加手动卡片并粘贴下面的 YAML。
 
 如果你之前把卡片 JS 单独放进 HA 的 `www` 目录，请把仪表盘资源从 `/local/growatt-solar-card.js` 切换到第 2 步的组件内置地址。之后市场更新组件时，会一起更新内置卡片文件。

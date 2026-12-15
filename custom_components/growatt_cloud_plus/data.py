@@ -110,6 +110,7 @@ def normalize(raw: dict, zone: str = "GMT+8") -> dict:
             ("power", "pac"),
         ):
             aliases[f"ac_{phase}_{suffix}"] = (prefix + phase,)
+        aliases[f"ac_{phase}_apparent_power"] = ("sac" + phase,)
     for phase, key in (("rs", "vacRs"), ("st", "vacSt"), ("tr", "vacTr")):
         aliases[f"ac_{phase}_voltage"] = (key,)
     for n in range(1, 17):

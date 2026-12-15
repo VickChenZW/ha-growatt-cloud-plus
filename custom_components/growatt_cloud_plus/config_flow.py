@@ -1,5 +1,8 @@
 """Configure cloud authentication and choose a plant."""
 
+import ipaddress
+import re
+
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
@@ -11,7 +14,54 @@ from homeassistant.helpers.selector import (
 
 from . import make_client
 from .api import GrowattError, InvalidAuth, RateLimited
-from .const import AUTH_PASSWORD, AUTH_TOKEN, DEFAULT_INTERVAL, DOMAIN, REGIONS
+from .const import (
+    AUTH_MODBUS,
+    AUTH_PASSWORD,
+    AUTH_TOKEN,
+    DEFAULT_INTERVAL,
+    DOMAIN,
+    MODBUS_INTERVALS,
+    REGIONS,
+)
+
+
+def network_host(value):
+    """Accept a host name or address, including IPv6, without a URL or port."""
+    host = value.strip().lower()
+    try:
+        return str(ipaddress.ip_address(host))
+    except ValueError:
+        if (
+            not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.?", host)
+            or ".." in host
+        ):
+            raise vol.Invalid("Enter a host name or IP address") from None
+        return host.rstrip(".")
+
+
+def modbus_schema(old):
+    host = (
+        vol.Required("host", default=old["host"])
+        if "host" in old
+        else vol.Required("host")
+    )
+    return vol.Schema(
+        {
+            vol.Required(
+                "plant_name", default=old.get("plant_name", "Growatt Modbus")
+            ): vol.All(str, str.strip, vol.Length(min=1, max=64)),
+            host: vol.All(str, network_host),
+            vol.Required("port", default=old.get("port", 502)): vol.All(
+                vol.Coerce(int), vol.Range(min=1, max=65535)
+            ),
+            vol.Required("unit_id", default=old.get("unit_id", 1)): vol.All(
+                vol.Coerce(int), vol.Range(min=1, max=254)
+            ),
+            vol.Required("hardware", default=old.get("hardware", "shine")): vol.In(
+                {"shine": "ShineWiFi-X / ShineLan", "gateway": "RS485 → Modbus TCP"}
+            ),
+        }
+    )
 
 
 def credentials_schema(mode, region="china", username=""):
@@ -29,13 +79,18 @@ class GrowattFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     async def async_step_user(self, user_input=None):
-        return self.async_show_menu(step_id="user", menu_options=["token", "password"])
+        return self.async_show_menu(
+            step_id="user", menu_options=["token", "password", "modbus"]
+        )
 
     async def async_step_token(self, user_input=None):
         return await self._credentials("token", AUTH_TOKEN, user_input)
 
     async def async_step_password(self, user_input=None):
         return await self._credentials("password", AUTH_PASSWORD, user_input)
+
+    async def async_step_modbus(self, user_input=None):
+        return await self._modbus("modbus", user_input)
 
     async def async_step_reauth(self, entry_data):
         return await self.async_step_reauth_confirm()
@@ -48,8 +103,56 @@ class GrowattFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_reconfigure(self, user_input=None):
         entry = self._get_reconfigure_entry()
+        if entry.data["auth_type"] == AUTH_MODBUS:
+            return await self.async_step_reconfigure_modbus(user_input)
         return await self._credentials(
             "reconfigure", entry.data["auth_type"], user_input, entry
+        )
+
+    async def async_step_reconfigure_modbus(self, user_input=None):
+        return await self._modbus(
+            "reconfigure_modbus", user_input, self._get_reconfigure_entry()
+        )
+
+    async def _modbus(self, step, user_input, entry=None):
+        old = entry.data if entry else {}
+        errors = {}
+        if user_input is not None:
+            endpoint = (user_input["host"], user_input["port"], user_input["unit_id"])
+            for configured in self.hass.config_entries.async_entries(DOMAIN):
+                if configured is entry or configured.data["auth_type"] != AUTH_MODBUS:
+                    continue
+                if endpoint == tuple(
+                    configured.data[k] for k in ("host", "port", "unit_id")
+                ):
+                    return self.async_abort(reason="already_configured")
+            device_key = (
+                old.get("plant_id") or f"{endpoint[0]}:{endpoint[1]}:{endpoint[2]}"
+            )
+            data = {
+                **user_input,
+                "auth_type": AUTH_MODBUS,
+                "region": "local",
+                "plant_id": device_key,
+            }
+            client = make_client(self.hass, data)
+            try:
+                device = (await client.devices(device_key))[0]
+                await client.realtime(device, device_key)
+            except GrowattError:
+                errors["base"] = "cannot_connect_modbus"
+            else:
+                if entry:
+                    return self.async_update_reload_and_abort(
+                        entry, data_updates=data, title=data["plant_name"]
+                    )
+                await self.async_set_unique_id(f"modbus_{device_key}")
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(title=data["plant_name"], data=data)
+            finally:
+                await client.close()
+        return self.async_show_form(
+            step_id=step, data_schema=modbus_schema(old), errors=errors
         )
 
     async def _credentials(self, step, mode, user_input, entry=None):
@@ -133,14 +236,19 @@ class GrowattOptions(config_entries.OptionsFlow):
         if user_input is not None:
             return self.async_create_entry(data=user_input)
         options = self.config_entry.options
+        data = self.config_entry.data
+        local = data["auth_type"] == AUTH_MODBUS
+        default = MODBUS_INTERVALS[data["hardware"]] if local else DEFAULT_INTERVAL
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
                 {
                     vol.Required(
                         "scan_interval",
-                        default=options.get("scan_interval", DEFAULT_INTERVAL),
-                    ): vol.All(vol.Coerce(int), vol.Range(min=300, max=3600)),
+                        default=options.get("scan_interval", default),
+                    ): vol.All(
+                        vol.Coerce(int), vol.Range(min=5 if local else 300, max=3600)
+                    ),
                     vol.Required(
                         "extra_sensors", default=options.get("extra_sensors", False)
                     ): bool,

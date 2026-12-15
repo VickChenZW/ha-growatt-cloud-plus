@@ -15,7 +15,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import AUTH_MODBUS, DOMAIN
 from .data import lifetime_value, number
 
 PARALLEL_UPDATES = 0
@@ -100,6 +100,13 @@ def descriptions():
             ("power", "W", SensorDeviceClass.POWER),
         ):
             add(f"ac_{phase}_{suffix}", f"AC {phase.upper()} {suffix}", unit, cls)
+    for phase in "rst":
+        add(
+            f"ac_{phase}_apparent_power",
+            f"AC {phase.upper()} apparent power",
+            "VA",
+            SensorDeviceClass.APPARENT_POWER,
+        )
     for phase in ("rs", "st", "tr"):
         add(
             f"ac_{phase}_voltage",
@@ -269,15 +276,16 @@ class GrowattSensor(CoordinatorEntity, RestoreSensor):
             f"{plant_key}_{self._serial or 'overview'}_{description.key}"
         )
         if device:
+            local = entry.data["auth_type"] == AUTH_MODBUS
             self._attr_device_info = DeviceInfo(
                 identifiers={(DOMAIN, f"{region}_{self._serial}")},
-                name=f"Growatt {self._serial}",
+                name=device.get("name") or f"Growatt {self._serial}",
                 manufacturer="Growatt",
                 model=str(
                     device.get("model") or device.get("deviceType") or "Cloud inverter"
                 ),
-                serial_number=self._serial,
-                via_device=(DOMAIN, plant_key),
+                serial_number=None if local else self._serial,
+                via_device=None if local else (DOMAIN, plant_key),
             )
         else:
             self._attr_device_info = DeviceInfo(

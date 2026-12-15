@@ -5,7 +5,8 @@
         "title": "Growatt Cloud Plus",
         "menu_options": {
           "token": "API Token",
-          "password": "用户名和密码"
+          "password": "用户名和密码",
+          "modbus": "本地 Modbus TCP"
         }
       },
       "plant": {
@@ -46,6 +47,26 @@
           "username": "用户名",
           "password": "密码"
         }
+      },
+      "modbus": {
+        "title": "本地 Modbus TCP",
+        "data": {
+          "plant_name": "设备名称",
+          "host": "采集器或网关的局域网 IP",
+          "port": "TCP 端口",
+          "unit_id": "逆变器 Modbus 地址（Unit ID）",
+          "hardware": "连接硬件"
+        }
+      },
+      "reconfigure_modbus": {
+        "title": "本地 Modbus TCP",
+        "data": {
+          "plant_name": "设备名称",
+          "host": "采集器或网关的局域网 IP",
+          "port": "TCP 端口",
+          "unit_id": "逆变器 Modbus 地址（Unit ID）",
+          "hardware": "连接硬件"
+        }
       }
     },
     "error": {
@@ -53,7 +74,8 @@
       "cannot_connect": "无法连接 Growatt 云端",
       "rate_limited": "Growatt 正在限制请求，请稍后再试",
       "no_plants": "此账号没有电站",
-      "wrong_plant": "请使用能访问原电站的账号，并选择原服务器区域。"
+      "wrong_plant": "请使用能访问原电站的账号，并选择原服务器区域。",
+      "cannot_connect_modbus": "无法读取 MOD TL3-X 的 Modbus 数据。请检查 IP、端口和逆变器地址，并在逆变器运行时重试。"
     },
     "abort": {
       "already_configured": "该电站已配置",

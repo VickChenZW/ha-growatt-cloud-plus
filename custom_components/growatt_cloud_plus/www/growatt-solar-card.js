@@ -239,7 +239,7 @@ class GrowattSolarCard extends HTMLElement {
       ${this.estimatedValue(key)}</div>`).join("");
     const rows = (prefixes, label) => prefixes.map(prefix => `<tr><th scope="row">${label(prefix)}</th>
       <td>${measure(prefix + "_voltage", "V")}</td><td>${measure(prefix + "_current", "A")}</td>
-      <td>${measure(prefix + "_power", "W")}</td></tr>`).join("");
+      <td>${this.read(prefix + "_apparent_power") ? measure(prefix + "_apparent_power", "VA") : measure(prefix + "_power", "W")}</td></tr>`).join("");
     const limits = [[24, "24 小时"], [168, "7 天"]].map(([hours, label]) =>
       `<button data-hours="${hours}" aria-pressed="${this.hours === hours}">${label}</button>`).join("");
     const legend = SERIES.map(([key, label, color]) => `<button data-series="${key}" style="--dot:${color}"

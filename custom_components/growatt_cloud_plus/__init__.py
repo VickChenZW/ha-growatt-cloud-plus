@@ -10,8 +10,9 @@ from homeassistant.helpers.aiohttp_client import (
 )
 
 from .api import PasswordClient, TokenClient
-from .const import AUTH_TOKEN
+from .const import AUTH_MODBUS, AUTH_TOKEN
 from .coordinator import GrowattCoordinator
+from .modbus import ModbusClient
 
 PLATFORMS = [Platform.SENSOR]
 
@@ -32,6 +33,15 @@ async def async_setup(hass, config):
 
 def make_client(hass, data):
     """Build a cloud client without exposing credentials in URLs or logs."""
+    if data["auth_type"] == AUTH_MODBUS:
+        return ModbusClient(
+            data["host"],
+            data["port"],
+            data["unit_id"],
+            data["plant_id"],
+            data["plant_name"],
+            slow_bridge=data["hardware"] == "shine",
+        )
     if data["auth_type"] == AUTH_TOKEN:
         return TokenClient(async_get_clientsession(hass), data["region"], data["token"])
     return PasswordClient(
