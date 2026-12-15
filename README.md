@@ -6,8 +6,10 @@ Home Assistant 云端集成。使用 Growatt API Token 或 ShinePhone 用户名�
 
 需要 Home Assistant 2025.12 或更新版本。
 
-- **HACS**：打开 HACS → 右上角菜单 → 自定义存储库，添加 `https://github.com/VickChenZW/ha-growatt-cloud-plus`，类别选「集成」。下载 Growatt Cloud Plus 后重启 HA。
+<!-- ha-marketplace:exclude-start -->
+- **应用市场 / HACS**：[在 Home Assistant 中添加 Growatt Cloud Plus](https://my.home-assistant.io/redirect/hacs_repository/?owner=VickChenZW&repository=ha-growatt-cloud-plus&category=integration)。也可以在「设置 → 应用市场 → 通过链接添加」输入 `VickChenZW/ha-growatt-cloud-plus`，类别选「集成」。国内访问 GitHub 不稳定时，可在应用市场的「下载源」里选择非官方中国中继。旧版 HA 可在 HACS 的「自定义存储库」中添加同一仓库。安装后按 HA 提示重启。
 - **手动**：下载仓库 ZIP，将 `custom_components/growatt_cloud_plus` 整个目录复制到 HA 配置目录下的 `custom_components/`，再重启 HA。
+<!-- ha-marketplace:exclude-end -->
 
 在「设置 → 设备与服务 → 添加集成」搜索 **Growatt Cloud Plus**。中国区选 `china`，然后输入 API Token 或 ShinePhone 登录凭据并选择电站。使用已验证的 MOD 15KTL3-X2(Pro) 建议选 Token。密码方式受 Growatt 账号、区域、设备接口与登录限额影响。
 
@@ -36,8 +38,10 @@ Token 支持常规逆变器接口（已用中国区 MOD 15KTL3-X2(Pro) 验证云
 卡片显示当前交流输出、光伏输入、发电量、PV1–PV3 和三相数据。功率图可切换最近 **24 小时**或 **7 天**，点击图例可显示或隐藏交流输出和各路 PV 曲线。历史由 Home Assistant Recorder 提供，安装前的历史只有在对应实体已经记录过时才会显示。
 
 1. 更新到 0.2.0 或以上版本并重启 Home Assistant。
-2. 在 HA 的「设置 → 仪表盘 → 右上角菜单 → 资源」添加 `/growatt_cloud_plus/growatt-solar-card.js?v=0.2.0`，类型选 **JavaScript 模块**。如果资源菜单没有显示，在个人资料中打开高级模式。
+2. 在 HA 的「设置 → 仪表盘 → 右上角菜单 → 资源」添加 `/growatt_cloud_plus/growatt-solar-card.js?v=0.2.3`，类型选 **JavaScript 模块**。如果资源菜单没有显示，在个人资料中打开高级模式。
 3. 编辑仪表盘，添加 **Growatt 光伏卡片**。也可以添加手动卡片并粘贴下面的 YAML。
+
+如果你之前把卡片 JS 单独放进 HA 的 `www` 目录，请把仪表盘资源从 `/local/growatt-solar-card.js` 切换到第 2 步的组件内置地址。之后市场更新组件时，会一起更新内置卡片文件。
 
 ```yaml
 type: custom:growatt-solar-card
