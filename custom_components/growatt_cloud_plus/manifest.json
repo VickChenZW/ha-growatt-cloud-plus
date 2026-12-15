@@ -1,0 +1,12 @@
+{
+  "domain": "growatt_cloud_plus",
+  "name": "Growatt Cloud Plus",
+  "codeowners": ["@VickChenZW"],
+  "config_flow": true,
+  "documentation": "https://github.com/VickChenZW/ha-growatt-cloud-plus",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/VickChenZW/ha-growatt-cloud-plus/issues",
+  "requirements": ["growattServer==2.3.2"],
+  "version": "0.1.0"
+}

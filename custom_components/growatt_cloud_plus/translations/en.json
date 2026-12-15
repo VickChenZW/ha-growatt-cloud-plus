@@ -1,0 +1,75 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Growatt Cloud Plus",
+        "menu_options": {
+          "token": "API token",
+          "password": "Username and password"
+        }
+      },
+      "plant": {
+        "title": "Choose a plant",
+        "data": {
+          "plant_id": "Plant"
+        }
+      },
+      "token": {
+        "title": "API token",
+        "data": {
+          "region": "Region (china, global, north_america, australia)",
+          "token": "API token"
+        }
+      },
+      "password": {
+        "title": "Username and password",
+        "data": {
+          "region": "Region (china, global, north_america, australia)",
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Update credentials",
+        "data": {
+          "region": "Region (china, global, north_america, australia)",
+          "token": "API token",
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure",
+        "data": {
+          "region": "Region (china, global, north_america, australia)",
+          "token": "API token",
+          "username": "Username",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Credentials rejected",
+      "cannot_connect": "Could not connect to Growatt Cloud",
+      "rate_limited": "Growatt is limiting requests. Try again later.",
+      "no_plants": "This account has no plants",
+      "wrong_plant": "Use an account with access to the configured plant in the same region."
+    },
+    "abort": {
+      "already_configured": "This plant is already configured",
+      "reauth_successful": "Credentials updated",
+      "reconfigure_successful": "Configuration updated"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Cloud polling",
+        "data": {
+          "scan_interval": "Update interval (seconds)",
+          "extra_sensors": "Register optional raw diagnostics"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+# Growatt Cloud Plus
+
+Home Assistant 云端集成。使用 Growatt API Token 或 ShinePhone 用户名和密码登录。HA 通过 HTTPS 读取 Growatt 云端，无需配置设备 IP、端口或 Modbus。逆变器仍通过现有采集器上传数据。
+
+## 安装
+
+需要 Home Assistant 2025.12 或更新版本。
+
+- **HACS**：打开 HACS → 右上角菜单 → 自定义存储库，添加 `https://github.com/VickChenZW/ha-growatt-cloud-plus`，类别选「集成」。下载 Growatt Cloud Plus 后重启 HA。
+- **手动**：下载仓库 ZIP，将 `custom_components/growatt_cloud_plus` 整个目录复制到 HA 配置目录下的 `custom_components/`，再重启 HA。
+
+在「设置 → 设备与服务 → 添加集成」搜索 **Growatt Cloud Plus**。中国区选 `china`，然后输入 API Token 或 ShinePhone 登录凭据并选择电站。使用已验证的 MOD 15KTL3-X2(Pro) 建议选 Token。密码方式受 Growatt 账号、区域、设备接口与登录限额影响。
+
+## 数据与能源仪表盘
+
+| 数据 | 可用实体 |
+| --- | --- |
+| 光伏 | PV1–PV3 的电压、电流、功率，云端有返回时还提供每日和累计电量 |
+| 扩展光伏 | 云端返回的 PV4–PV10 及组串字段默认停用，可逐个启用 |
+| 交流 | 总功率、R/S/T 相电压、电流和功率、线电压、频率 |
+| 电量 | 电站今日、本月、本年和累计发电量，以及逆变器今日和累计发电量 |
+| 诊断 | 温度、直流母线电压、运行状态、故障与告警、采样时间 |
+
+在「能源 → 设置 → 太阳能发电」选择**电站设备**的 **Total generation**（`kWh`，`total_increasing`）。也可以选择逆变器的 **Total generation**。同一个电站只选一种来源，以免重复计量。默认每 5 分钟轮询一次。累计电量下降时暂时保留上一次有效值，并在实体属性标明原始读数。更换电站或重置电表后，若累计值从零重新开始，应为新电表使用新的能源统计实体。
+
+Token 支持常规逆变器接口（已用中国区 MOD 15KTL3-X2(Pro) 验证云端响应），另有 MIN/TLX 和 SPH/MIX 的设备路由。字段取决于设备实际返回的数据。密码登录及其他型号有模拟验证或代码覆盖，实际设备兼容性需进一步验证。设备上传频率决定数据延迟。
+
+参考 [Home Assistant Growatt](https://github.com/home-assistant/core/tree/dev/homeassistant/components/growatt_server) 的云端配置和 [Growatt_ModbusTCP](https://github.com/0xAHA/Growatt_ModbusTCP) 的 PV、三相和能源实体组织方式。

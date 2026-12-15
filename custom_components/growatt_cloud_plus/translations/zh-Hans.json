@@ -1,0 +1,75 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Growatt Cloud Plus",
+        "menu_options": {
+          "token": "API Token",
+          "password": "用户名和密码"
+        }
+      },
+      "plant": {
+        "title": "选择电站",
+        "data": {
+          "plant_id": "电站"
+        }
+      },
+      "token": {
+        "title": "API Token",
+        "data": {
+          "region": "地区（中国选 china）",
+          "token": "API token"
+        }
+      },
+      "password": {
+        "title": "用户名和密码",
+        "data": {
+          "region": "地区（中国选 china）",
+          "username": "用户名",
+          "password": "密码"
+        }
+      },
+      "reauth_confirm": {
+        "title": "更新凭据",
+        "data": {
+          "region": "地区（中国选 china）",
+          "token": "API token",
+          "username": "用户名",
+          "password": "密码"
+        }
+      },
+      "reconfigure": {
+        "title": "重新配置",
+        "data": {
+          "region": "地区（中国选 china）",
+          "token": "API token",
+          "username": "用户名",
+          "password": "密码"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Growatt 拒绝了凭据",
+      "cannot_connect": "无法连接 Growatt 云端",
+      "rate_limited": "Growatt 正在限制请求，请稍后再试",
+      "no_plants": "此账号没有电站",
+      "wrong_plant": "请使用能访问原电站的账号，并选择原服务器区域。"
+    },
+    "abort": {
+      "already_configured": "该电站已配置",
+      "reauth_successful": "凭据已更新",
+      "reconfigure_successful": "配置已更新"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "云端轮询",
+        "data": {
+          "scan_interval": "更新间隔（秒）",
+          "extra_sensors": "注册可选的原始诊断实体"
+        }
+      }
+    }
+  }
+}
