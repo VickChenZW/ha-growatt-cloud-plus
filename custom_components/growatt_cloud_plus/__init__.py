@@ -4,7 +4,10 @@ from pathlib import Path
 
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import Platform
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.aiohttp_client import (
+    async_create_clientsession,
+    async_get_clientsession,
+)
 
 from .api import PasswordClient, TokenClient
 from .const import AUTH_TOKEN
@@ -32,7 +35,10 @@ def make_client(hass, data):
     if data["auth_type"] == AUTH_TOKEN:
         return TokenClient(async_get_clientsession(hass), data["region"], data["token"])
     return PasswordClient(
-        hass.async_add_executor_job, data["region"], data["username"], data["password"]
+        async_create_clientsession(hass, auto_cleanup=False, connector_owner=False),
+        data["region"],
+        data["username"],
+        data["password"],
     )
 
 

@@ -4,7 +4,6 @@ import os
 import sys
 from pathlib import Path
 from types import ModuleType
-from unittest.mock import Mock
 
 import aiohttp
 import pytest
@@ -23,6 +22,7 @@ if os.getenv("GROWATT_TRANSPORT_ONLY") == "1":
 from custom_components.growatt_cloud_plus.api import (
     InvalidAuth,
     PasswordClient,
+    RateLimited,
     TokenClient,
 )
 from custom_components.growatt_cloud_plus.data import (
@@ -100,28 +100,83 @@ def test_plant_units_and_monotonic_energy():
 
 
 @pytest.mark.asyncio
-async def test_password_client_discovers_devices_and_reuses_login(monkeypatch):
-    api = Mock()
-    api.login.return_value = {"success": True, "userId": 42}
-    api.plant_list.return_value = {"data": [{"plantId": 7, "plantName": "Example"}]}
-    api.device_list.return_value = [{"deviceSn": "EXAMPLE", "deviceType": "inverter"}]
-    api.inverter_detail.return_value = {
-        "data": {"vpv1": 420, "pac": 800, "eacTotal": 14}
-    }
-    monkeypatch.setattr("growattServer.GrowattApi", lambda **kwargs: api)
-
-    async def executor(task):
-        return task()
-
-    client = PasswordClient(executor, "china", "example", "test-password")
-    assert (await client.plants())[0]["plant_id"] == "7"
-    device = (await client.devices("7"))[0]
-    values = normalize(await client.realtime(device, "7"))
+async def test_password_client_discovers_devices_and_reuses_login():
+    base = "https://openapi-cn.growatt.com/"
+    with aioresponses() as mock:
+        mock.post(
+            base + "newTwoLoginAPI.do",
+            payload={"back": {"success": True, "user": {"id": 42}}},
+        )
+        mock.get(
+            base + "PlantListAPI.do?userId=42",
+            payload={
+                "back": {"data": [{"plantId": 7, "plantName": "Example"}]},
+            },
+        )
+        mock.get(
+            base
+            + "newTwoPlantAPI.do?op=getAllDeviceListTwo&plantId=7&pageNum=1&pageSize=1",
+            payload={"deviceList": [{"deviceSn": "EXAMPLE", "deviceType": "inverter"}]},
+        )
+        mock.get(
+            base + "newInverterAPI.do?op=getInverterDetailData&inverterId=EXAMPLE",
+            payload={"data": {"vpv1": 420, "pac": 800, "eacTotal": 14}},
+        )
+        async with aiohttp.ClientSession() as session:
+            client = PasswordClient(session, "china", "example", "test-password")
+            assert (await client.plants())[0]["plant_id"] == "7"
+            device = (await client.devices("7"))[0]
+            values = normalize(await client.realtime(device, "7"))
+        logins = [
+            call
+            for (method, _), calls in mock.requests.items()
+            if method == "POST"
+            for call in calls
+        ]
+        assert len(logins) == 1
+        assert logins[0].kwargs["data"]["password"] != "test-password"
+        assert logins[0].kwargs["allow_redirects"] is False
     assert values["pv1_voltage"] == 420
     assert values["energy_total"] == 14
-    api.login.assert_called_once_with("example", "test-password")
-    await client.close()
-    api.session.close.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_classic_json_rate_limit_stops_followup_requests():
+    with aioresponses() as mock:
+        mock.post(
+            "https://openapi-cn.growatt.com/newTwoLoginAPI.do",
+            payload={
+                "back": {"success": False, "msg": 507},
+            },
+        )
+        async with aiohttp.ClientSession() as session:
+            client = PasswordClient(session, "china", "example", "test-password")
+            for _ in range(2):
+                with pytest.raises(RateLimited):
+                    await client.plants()
+        assert sum(map(len, mock.requests.values())) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(
+    os.getenv("GROWATT_TRANSPORT_ONLY") == "1", reason="Requires HA Core"
+)
+async def test_setup_menu_before_credentials(monkeypatch):
+    from custom_components.growatt_cloud_plus import config_flow
+
+    def no_client(*args):
+        pytest.fail(
+            "The first menu and empty credentials form must not create a cloud client"
+        )
+
+    monkeypatch.setattr(config_flow, "make_client", no_client)
+    flow = config_flow.GrowattFlow()
+    flow.flow_id = "test-flow"
+    flow.context = {"source": "user"}
+    menu = await flow.async_step_user()
+    assert menu["menu_options"] == ["token", "password"]
+    assert (await flow.async_step_token())["type"] == "form"
+    assert (await flow.async_step_password())["type"] == "form"
 
 
 @pytest.mark.skipif(

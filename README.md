@@ -11,6 +11,8 @@ Home Assistant 云端集成。使用 Growatt API Token 或 ShinePhone 用户名�
 
 在「设置 → 设备与服务 → 添加集成」搜索 **Growatt Cloud Plus**。中国区选 `china`，然后输入 API Token 或 ShinePhone 登录凭据并选择电站。使用已验证的 MOD 15KTL3-X2(Pro) 建议选 Token。密码方式受 Growatt 账号、区域、设备接口与登录限额影响。
 
+0.2.2 起使用 Home Assistant 自带的 HTTP 客户端。打开配置向导和登录表单时无需下载 Python 软件包。提交登录信息后，集成才会连接所选区域的 Growatt 服务器。
+
 从 Growatt Cloud Plus 0.2.1 起，已安装的集成附带本地品牌图片。Home Assistant 2026.3 及以上版本可在「设备与服务」读取这些图片。HACS 自己的列表可能仍显示占位图。
 
 ## 数据与能源仪表盘
